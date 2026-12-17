@@ -859,15 +859,6 @@ private fun ViewTiles(tiles: List<ViewTile>, onSegment: (Segment) -> Unit) {
     }
 }
 
-<<<<<<< HEAD
-/** Transition banner: this phone reaches the server over Tailscale, which the next release drops; says to join the
- *  Taskdesk network (ServerInfo.tailscaleNotice). A line like the list's offline and error lines, above the task list
- *  and at the top of Settings › Environments. Remove with the Tailscale code (TAS-298). */
-@Composable
-internal fun TailscaleNote(text: String) {
-    Text(text, color = LocalPalette.current.inkMuted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
-}
-
 /** Server health warning banner above the task list (matches web/App.tsx SystemLine and iOS SystemNoticeBanner).
  *  Hides until the next calendar day via `onHide`; "Disk full: cannot save" never hides (`onHide == null`). */
 @Composable
@@ -932,8 +923,6 @@ private fun SystemNoticeBanner(
     }
 }
 
-=======
->>>>>>> 805e75fe4 (Tailscale is gone: the Taskdesk network is the only way in)
 /** The task list as "Share to…" (SharePickerScreen.kt): what was shared on top, New task (`onNew`), Close. */
 class ListPick(val header: @Composable () -> Unit, val onCancel: () -> Unit)
 
@@ -1144,7 +1133,7 @@ fun FittedSegments(labels: List<String>, selected: Int, onSelect: (Int) -> Unit,
 internal fun ago(at: Long, now: Long = System.currentTimeMillis()): String {
     if (now - at in 0 until 60_000) return tr("Just now")
     // Android's own words follow the phone's language; in German the app's own (the phone may be in English).
-    if (dev.taskdesk.mobile.I18n.lang == dev.taskdesk.mobile.Lang.DE && now >= at) {
+    if (dev.taskdesk.mobile.I18n.lang != dev.taskdesk.mobile.Lang.EN && now >= at) {
         val m = (now - at) / 60_000
         return when {
             m < 60 -> tr("{n} min ago", "n" to m)
