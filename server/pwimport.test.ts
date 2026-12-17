@@ -155,6 +155,7 @@ test('Bitwarden CSV: several URIs, notes, other types skipped', () => {
   assert.equal(r.items[0].folder, 'Work');
   assert.equal(r.items[1].kind, 'note');
   assert.equal(r.skipped, 1);
+  assert.deepEqual(r.warnings, ['1 item left out: the Bitwarden type "identity" is not imported.']);
 });
 
 test('Dashlane CSV: otpSecret, and older exports with otpUrl', () => {
@@ -514,6 +515,17 @@ test('big files stop at 20,000 items with a warning', () => {
 test('warnings and errors never carry a value of the file', () => {
   const r = parseImport('x.csv', lines('Title,Url,Username,Password,OTPAuth,Favorite,Archived,Tags,Notes', 'T,https://e.example,alice,SECRET-PW,,false,true,,'));
   assert.ok(!r.warnings.join(' ').includes('SECRET-PW'));
+  const bw = parseImport('x.csv', lines(
+    'folder,favorite,type,name,notes,fields,reprompt,login_uri,login_username,login_password,login_totp',
+    ',,SECRET-PW,Example,,,0,,,,',
+    ',,ANOTHER-SECRET,Second,,,0,,,,',
+  ));
+  assert.equal(bw.skipped, 2);
+  assert.ok(!bw.warnings.join(' ').includes('SECRET'));
+  assert.deepEqual(bw.warnings, ['2 items left out: other Bitwarden types are not imported.']);
+  const bwExplicit = parseImport('other.csv', lines('type,value', 'SECRET-CELL,1'), 'bitwarden-csv');
+  assert.ok(!bwExplicit.warnings.join(' ').includes('SECRET'));
+  assert.deepEqual(bwExplicit.warnings, ['1 item left out: other Bitwarden types are not imported.']);
   for (const f of ['bitwarden-json', 'enpass-json', 'protonpass-json'] as const) {
     assert.throws(() => parseImport('x.json', buf('{"password": "SECRET-PW"'), f), (e: Error) => !e.message.includes('SECRET') && /not valid JSON/.test(e.message));
   }
