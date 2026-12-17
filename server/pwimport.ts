@@ -90,7 +90,7 @@ export function readZip(data: Buffer): Map<string, Buffer> {
   // The end of central directory record sits in the last 22 + 65535 bytes (its comment can be that long).
   let eocd = -1;
   for (let p = data.length - 22; p >= Math.max(0, data.length - 22 - 65535); p--) {
-    if (data.readUInt32LE(p) === 0x06054b50) { eocd = p; break; }
+    if (data.readUInt32LE(p) === 0x06054b50 && p + 22 + data.readUInt16LE(p + 20) === data.length) { eocd = p; break; }
   }
   if (eocd < 0) throw new Error('This file is not a ZIP archive.');
   const count = data.readUInt16LE(eocd + 10);
@@ -141,7 +141,8 @@ function decodeEntities(s: string): string {
       return Number.isFinite(code) && code >= 0 && code <= 0x10ffff ? String.fromCodePoint(code) : m;
     }
     const named: Record<string, string> = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" };
-    return named[e.toLowerCase()] ?? m;
+    const key = e.toLowerCase();
+    return Object.hasOwn(named, key) ? named[key] : m;
   });
 }
 

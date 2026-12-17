@@ -18,7 +18,7 @@ function crc32(b: Buffer): number {
   return (c ^ 0xffffffff) >>> 0;
 }
 
-function zip(files: Record<string, string | Buffer>, store = false): Buffer {
+function zip(files: Record<string, string | Buffer>, store = false, comment: Buffer = Buffer.alloc(0)): Buffer {
   const locals: Buffer[] = [];
   const centrals: Buffer[] = [];
   let offset = 0;
@@ -55,7 +55,8 @@ function zip(files: Record<string, string | Buffer>, store = false): Buffer {
   end.writeUInt16LE(Object.keys(files).length, 10);
   end.writeUInt32LE(cd.length, 12);
   end.writeUInt32LE(offset, 16);
-  return Buffer.concat([...locals, cd, end]);
+  end.writeUInt16LE(comment.length, 20);
+  return Buffer.concat([...locals, cd, end, comment]);
 }
 
 const buf = (s: string) => Buffer.from(s, 'utf8');
@@ -456,6 +457,16 @@ line2 <raw>]]></Value></String>
   assert.equal(r.skipped, 1, 'the recycle bin entry (found by its UUID, any name)');
 });
 
+test('KeePass XML: unknown and Object.prototype entity names stay literal', () => {
+  const xml = `<KeePassFile><Root><Group><Name>DB</Name><Entry>
+    <String><Key>Title</Key><Value>Safe &amp; &constructor;</Value></String>
+    <String><Key>Password</Key><Value>pw&Constructor;1</Value></String>
+  </Entry></Group></Root></KeePassFile>`;
+  const r = parseImport('Database.xml', buf(xml), 'keepass-xml');
+  assert.equal(r.items[0].title, 'Safe & &constructor;');
+  assert.equal(r.items[0].password, 'pw&Constructor;1');
+});
+
 // ---------- detection, zips, limits, errors ----------
 
 test('detectFormat: by content, whatever the file is called; unknown files give null', () => {
@@ -480,6 +491,8 @@ test('readZip: stored and deflated entries, folders left out, a damaged archive 
   const bad = zip({ 'a.txt': 'hello' });
   bad.writeUInt32LE(0, bad.length - 22 - 46 - 5); // break the central directory's signature
   assert.throws(() => readZip(bad), /damaged/);
+  const commentWithFakeEocd = Buffer.concat([Buffer.from('note: '), Buffer.from([0x50, 0x4b, 0x05, 0x06]), Buffer.alloc(22)]);
+  assert.equal(readZip(zip({ 'export.data': '{}' }, false, commentWithFakeEocd)).get('export.data')!.toString(), '{}');
 });
 
 test('readZip refuses archives over 50 MB in total', () => {
